@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>День - Дневник питания</title>
+    <link rel="stylesheet" href="styles/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Spectral&display=swap" rel="stylesheet">
+    <style>
+        /* Доп. стили для этой страницы */
+        .food-list { list-style: none; padding: 0; }
+        .food-list li {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+        }
+        .add-food-form {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 8px;
+        }
+        .add-food-form input {
+            padding: 8px;
+            margin-right: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .add-food-form button {
+            padding: 8px 16px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">← Назад к календарю</a>
+        <h1 id="dayTitle">Загрузка...</h1>
+
+        <h2>Съеденное за день</h2>
+        <ul class="food-list" id="foodList">
+            <!-- Сюда будут добавляться продукты -->
+        </ul>
+
+        <h3>Добавить продукт</h3>
+        <div class="add-food-form">
+            <input type="text" id="foodName" placeholder="Название" required>
+            <input type="number" id="foodCalories" placeholder="Ккал" required>
+            <input type="number" id="foodProtein" placeholder="Белки" required>
+            <button id="addFoodBtn">Добавить</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Логика для day.html ---
+        
+        // Получаем дату из URL (параметр 'date')
+        const urlParams = new URLSearchParams(window.location.search);
+        const dateKey = urlParams.get('date');
+        
+        // Если даты нет, кидаем обратно на главную
+        if (!dateKey) {
+            window.location.href = 'index.html';
+        }
+
+        // Заголовок страницы
+        document.getElementById('dayTitle').textContent = `Дневник на ${dateKey}`;
+
+        // --- Функции работы с данными (копируем с главной) ---
+        function getFoodLog() {
+            const log = localStorage.getItem('foodLog');
+            return log ? JSON.parse(log) : {};
+        }
+
+        function saveFoodLog(data) {
+            localStorage.setItem('foodLog', JSON.stringify(data));
+        }
+
+        // --- Функция для отображения списка еды за день ---
+        function renderFoodList() {
+            const log = getFoodLog();
+            const dayData = log[dateKey] || [];
+            const listElement = document.getElementById('foodList');
+            
+            if (dayData.length === 0) {
+                listElement.innerHTML = '<li>Пока ничего не съедено</li>';
+                return;
+            }
+
+            let html = '';
+            dayData.forEach((item, index) => {
+                html += `<li>
+                    <span>${item.name}</span>
+                    <span>${item.calories} ккал / ${item.protein}г б.</span>
+                </li>`;
+            });
+            listElement.innerHTML = html;
+        }
+
+        // --- Функция для добавления новой еды ---
+        function addFoodItem(event) {
+            const nameInput = document.getElementById('foodName');
+            const caloriesInput = document.getElementById('foodCalories');
+            const proteinInput = document.getElementById('foodProtein');
+
+            const name = nameInput.value.trim();
+            const calories = parseInt(caloriesInput.value);
+            const protein = parseInt(proteinInput.value);
+
+            if (!name || isNaN(calories) || isNaN(protein)) {
+                alert('Заполните все поля корректно!');
+                return;
+            }
+
+            // Получаем текущие данные
+            const log = getFoodLog();
+            
+            // Создаем массив для этого дня, если его еще нет
+            if (!log[dateKey]) {
+                log[dateKey] = [];
+            }
+
+            // Добавляем новый продукт
+            log[dateKey].push({
+                name: name,
+                calories: calories,
+                protein: protein
+            });
+
+            // Сохраняем обратно в localStorage
+            saveFoodLog(log);
+
+            // Очищаем поля ввода
+            nameInput.value = '';
+            caloriesInput.value = '';
+            proteinInput.value = '';
+
+            // Перерисовываем список
+            renderFoodList();
+        }
+
+        // --- Навешиваем обработчик на кнопку ---
+        document.getElementById('addFoodBtn').addEventListener('click', addFoodItem);
+
+        // --- Первичная отрисовка списка при загрузке страницы ---
+        renderFoodList();
+    </script>
+</body>
+</html>
